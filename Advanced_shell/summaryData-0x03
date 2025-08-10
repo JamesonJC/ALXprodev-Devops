@@ -1,0 +1,30 @@
+#!/bin/bash
+
+INPUT_DIR="pokemon_data"
+CSV_FILE="pokemon_report.csv"
+
+echo "Name,Height (m),Weight (kg)" > "$CSV_FILE"
+
+for FILE in "$INPUT_DIR"/*.json; do
+    NAME=$(jq -r '.name' "$FILE" | sed 's/.*/\u&/')
+    HEIGHT=$(jq -r '.height' "$FILE")
+    WEIGHT=$(jq -r '.weight' "$FILE")
+    HEIGHT_M=$(awk "BEGIN { printf \"%.2f\", $HEIGHT / 10 }")
+    WEIGHT_KG=$(awk "BEGIN { printf \"%.2f\", $WEIGHT / 10 }")
+    echo "$NAME,$HEIGHT_M,$WEIGHT_KG" >> "$CSV_FILE"
+done
+
+# Calculate average height and weight
+awk -F',' '
+    NR > 1 {
+        height += $2;
+        weight += $3;
+        count++;
+    }
+    END {
+        printf "\nAverage Height: %.2f m\n", height/count;
+        printf "Average Weight: %.2f kg\n", weight/count;
+    }
+' "$CSV_FILE"
+
+echo "CSV Report generated at: $CSV_FILE"

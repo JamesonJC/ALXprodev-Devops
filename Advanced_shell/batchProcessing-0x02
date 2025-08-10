@@ -1,0 +1,29 @@
+#!/bin/bash
+
+POKEMON_LIST=(bulbasaur ivysaur venusaur charmander charmeleon)
+OUTPUT_DIR="pokemon_data"
+
+mkdir -p "$OUTPUT_DIR"
+
+for POKEMON in "${POKEMON_LIST[@]}"; do
+    echo "Fetching data for $POKEMON..."
+    RETRIES=0
+    SUCCESS=0
+    while [ $RETRIES -lt 3 ]; do
+        RESPONSE=$(curl -s -f "https://pokeapi.co/api/v2/pokemon/$POKEMON")
+        if [ $? -eq 0 ]; then
+            echo "$RESPONSE" > "${OUTPUT_DIR}/${POKEMON}.json"
+            echo "Saved data to ${OUTPUT_DIR}/${POKEMON}.json ✅"
+            SUCCESS=1
+            break
+        else
+            echo "Attempt $((RETRIES+1)) failed for $POKEMON"
+            ((RETRIES++))
+            sleep 1
+        fi
+    done
+
+    if [ $SUCCESS -eq 0 ]; then
+        echo "Error: Failed to fetch $POKEMON after 3 attempts" >> errors.txt
+    fi
+done
