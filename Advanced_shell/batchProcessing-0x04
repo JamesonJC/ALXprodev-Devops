@@ -2,11 +2,11 @@
 
 POKEMON_LIST=(bulbasaur ivysaur venusaur charmander charmeleon)
 OUTPUT_DIR="pokemon_data"
-
 mkdir -p "$OUTPUT_DIR"
 
-for POKEMON in "${POKEMON_LIST[@]}"; do
-    echo "Fetching data for $POKEMON..."
+fetch_pokemon() {
+    local POKEMON=$1
+    echo "Fetching $POKEMON..."
     RESPONSE=$(curl -s -f "https://pokeapi.co/api/v2/pokemon/$POKEMON")
     if [ $? -eq 0 ]; then
         echo "$RESPONSE" > "${OUTPUT_DIR}/${POKEMON}.json"
@@ -14,5 +14,25 @@ for POKEMON in "${POKEMON_LIST[@]}"; do
     else
         echo "Error: Failed to fetch $POKEMON" >> errors.txt
     fi
-    sleep 1  # To avoid rate limiting
+}
+
+# Launch each fetch in background
+for POKEMON in "${POKEMON_LIST[@]}"; do
+    fetch_pokemon "$POKEMON" &
+done
+
+# Display active background jobs
+echo "Waiting for all background jobs to complete..."
+jobs
+
+# Wait for all jobs to finish
+wait
+
+# Confirm completion
+echo "All parallel fetches complete."
+
+# Clean up or kill stray jobs if needed (example of kill usage)
+# WARNING: This is illustrative; not necessary if wait works properly
+for job in $(jobs -p); do
+    kill -0 $job 2>/dev/null || continue  # check if job is still running
 done
